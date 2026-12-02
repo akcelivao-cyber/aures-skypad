@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AURES SkyPad</title>
+<style>
+:root{--cy:#39d0ff;--ln:rgba(255,255,255,.14);--mut:rgba(255,255,255,.62)}
+*{box-sizing:border-box}
+html{background:#0d1430}
+html,body{margin:0;min-height:100vh;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#fff;
+ background:radial-gradient(120% 80% at 15% 0%,#1d2b5a 0%,transparent 55%),radial-gradient(90% 70% at 100% 100%,#3a1d5c 0%,transparent 60%),linear-gradient(160deg,#0d1430,#111735 45%,#1a1236);background-attachment:fixed}
+main{max-width:560px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 20px 40px;display:grid;gap:18px}
+.logo{display:flex;align-items:center;gap:14px}.logo svg{width:64px;height:64px;flex:none}
+.logo b{font:700 24px ui-monospace,Menlo,monospace;letter-spacing:.04em;display:block}.logo small{color:var(--mut);letter-spacing:.16em;font-size:11px}
+.card{background:rgba(255,255,255,.07);border:1px solid var(--ln);border-radius:20px;padding:18px;display:grid;gap:12px}
+h2{margin:0;font-size:17px}
+p{margin:0;color:var(--mut);font-size:14.5px}
+button{font:600 16px system-ui,sans-serif;min-height:52px;border-radius:14px;border:1px solid var(--ln);background:rgba(255,255,255,.08);color:#fff;padding:0 16px;width:100%}
+button.cy{background:var(--cy);border-color:var(--cy);color:#04121c}
+button:active{transform:scale(.98)}
+input{font:600 20px ui-monospace,Menlo,monospace;min-height:52px;border-radius:14px;border:1px solid var(--ln);background:rgba(0,0,0,.3);color:#fff;padding:0 14px;width:100%;letter-spacing:.06em}
+.row{display:grid;grid-template-columns:1.7fr 1fr;gap:10px}.row input{font-size:17px;letter-spacing:.02em}
+.msg{border-radius:14px;padding:12px 14px;font-size:14.5px}.msg.err{background:rgba(255,77,94,.15);border:1px solid #ff4d5e}.msg.ok{background:rgba(57,208,255,.12);border:1px solid var(--cy)}
+.found{display:grid;gap:8px}.found button{font-family:ui-monospace,Menlo,monospace}
+ol{margin:0;padding-inline-start:20px;color:var(--mut);font-size:14px;display:grid;gap:4px}
+.foot{text-align:center;color:var(--mut);font-size:12.5px}
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#141a21" stroke="#39d0ff" stroke-width="1.2"/><g fill="none" stroke="#e4002b" stroke-width="2.4" stroke-linecap="round" transform="translate(4.8 4.8) scale(.7)"><path d="M16 3v26M8 3c0 6 3.5 9 8 9s8-3 8-9M8 29c0-6 3.5-9 8-9s8 3 8 9"/></g></svg>
+    <div><b>AURES SkyPad</b><small>ELECTRONIC FLIGHT BAG</small></div>
+  </div>
+
+  <div class="msg" id="msg" hidden></div>
+
+  <section class="card">
+    <h2>Connect to your PC</h2>
+    <ol>
+      <li>On the PC, run <b>Lancer-EFB.bat</b>.</li>
+      <li>In SkyPad on the PC: <b>Settings › Android / tablet</b>, tick <b>Allow devices on my Wi-Fi</b>.</li>
+      <li>Phone and PC on the same Wi-Fi, then scan the QR code.</li>
+    </ol>
+    <button class="cy" id="scan">📷  Scan the QR code</button>
+    <button id="again" hidden>↻  Reconnect to <span id="lastHost"></span></button>
+  </section>
+
+  <section class="card">
+    <h2>Or enter it by hand</h2>
+    <p>The address and PIN are shown under the QR code on the PC.</p>
+    <button id="find">🔍  Find my PC on the Wi-Fi</button>
+    <div class="found" id="found"></div>
+    <div class="row"><input id="ip" placeholder="192.168.1.20" inputmode="decimal" autocomplete="off"><input id="pin" placeholder="PIN" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+    <button class="cy" id="go">Connect</button>
+  </section>
+
+  <p class="foot">by Azoui Akcel — AURES · ⵣ chaoui · <span id="ver"></span></p>
+</main>
+<script>
+const A=window.AuresApp,$=id=>document.getElementById(id);
+const MSG={net:'Can’t reach the PC. Check that Lancer-EFB.bat is running, that Wi-Fi mode is on in SkyPad, and that the phone is on the same Wi-Fi. If Windows asked about network access for PowerShell, allow it on private networks.',
+ pin:'Wrong PIN. Check the PIN under the QR code on the PC, or scan the QR code again.',ip:'Enter the PC address, for example 192.168.1.20.',
+ wait:'Connecting…',none:'No PC found. Turn on Wi-Fi mode in SkyPad on the PC, or enter the address by hand.',search:'Searching the Wi-Fi network… (up to 20 s)'};
+function show(k,ok){const m=$('msg');if(!k){m.hidden=true;return}m.hidden=false;m.className='msg '+(ok?'ok':'err');m.textContent=MSG[k]||k}
+window.onConnect=k=>show(k,k==='wait');
+window.onFind=(list,me)=>{$('find').disabled=false;const f=$('found');f.innerHTML='';
+ if(!list.length){show('none');return}show(list.length===1?'PC found: '+list[0]+' — enter the PIN.':'Tap your PC, then enter the PIN.',true);
+ list.forEach(ip=>{const b=document.createElement('button');b.textContent='🖥  '+ip;b.onclick=()=>{$('ip').value=ip;$('pin').focus()};f.appendChild(b)});
+ if(list.length===1){$('ip').value=list[0];$('pin').focus()}};
+const err=new URLSearchParams(location.search).get('err');if(err)show(err);
+if(A){$('ver').textContent='v'+A.version();const h=A.savedHost();if(h){$('again').hidden=false;$('lastHost').textContent=h;const p=$('ip');if(!p.value)p.value=h}}
+$('scan').onclick=()=>A&&A.scan();
+$('again').onclick=()=>{show('wait',true);A&&A.reconnect()};
+$('find').onclick=()=>{if(!A)return;$('find').disabled=true;$('found').innerHTML='';show('search',true);A.find()};
+$('go').onclick=()=>{const ip=$('ip').value.trim(),pin=$('pin').value.trim();if(!ip){show('ip');return}if(!/^\d{6}$/.test(pin)){show('pin');return}A&&A.connect(ip,pin)};
+$('pin').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});
+</script>
+</body>
+</html>

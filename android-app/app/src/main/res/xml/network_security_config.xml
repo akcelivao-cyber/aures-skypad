@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The tablet talks to the SkyPad bridge on the pilot's own PC over the local Wi-Fi (plain http on port 47800). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

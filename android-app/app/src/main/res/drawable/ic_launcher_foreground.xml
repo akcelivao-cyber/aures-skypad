@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Yaz (ⵣ) in red, centred in the adaptive-icon safe zone -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#39D0FF" android:strokeWidth="2.2" android:fillColor="#00000000"
+        android:pathData="M54,19a35,35 0 1,0 0.01,0z" />
+    <path android:strokeColor="#E4002B" android:strokeWidth="5.4" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M54,28L54,80M38,28C38,40 45,46 54,46C63,46 70,40 70,28M38,80C38,68 45,62 54,62C63,62 70,68 70,80" />
+</vector>

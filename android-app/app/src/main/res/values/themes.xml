@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="aures_bg">#0D1430</color>
+    <style name="Theme.Aures" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/aures_bg</item>
+        <item name="android:statusBarColor">@color/aures_bg</item>
+        <item name="android:navigationBarColor">@color/aures_bg</item>
+        <item name="colorPrimary">#39D0FF</item>
+        <item name="colorAccent">#39D0FF</item>
+    </style>
+</resources>

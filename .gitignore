@@ -1,0 +1,8 @@
+# Never commit the signing key
+*.jks
+*.keystore
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+dist/

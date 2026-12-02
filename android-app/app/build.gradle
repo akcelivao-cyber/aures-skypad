@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Release signing: CI writes app/release.jks from the SIGNING_KEY_B64 secret (see README-ANDROID.md).
+def ks = file('release.jks')
+
+android {
+    namespace 'com.aures.skypad'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.aures.skypad'
+        minSdk 26
+        targetSdk 34
+        versionCode (System.getenv('VERSION_CODE') ?: '1') as int
+        versionName System.getenv('VERSION_NAME') ?: '2.0.0'
+    }
+
+    signingConfigs {
+        release {
+            if (ks.exists()) {
+                storeFile ks
+                storePassword System.getenv('KS_PASS')
+                keyAlias System.getenv('KEY_ALIAS') ?: 'aures'
+                keyPassword System.getenv('KEY_PASS') ?: System.getenv('KS_PASS')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig ks.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
+}
