@@ -4,40 +4,42 @@ plugins {
 
 // Release signing: CI writes app/release.jks from the SIGNING_KEY_B64 secret (see README-ANDROID.md).
 def ks = file('release.jks')
+def vCode = (System.getenv('VERSION_CODE') ?: '1').toInteger()
+def vName = System.getenv('VERSION_NAME') ?: '2.0.0'
 
 android {
-    namespace 'com.aures.skypad'
-    compileSdk 34
+    namespace = 'com.aures.skypad'
+    compileSdk = 34
 
     defaultConfig {
-        applicationId 'com.aures.skypad'
-        minSdk 26
-        targetSdk 34
-        versionCode (System.getenv('VERSION_CODE') ?: '1') as int
-        versionName System.getenv('VERSION_NAME') ?: '2.0.0'
+        applicationId = 'com.aures.skypad'
+        minSdk = 26
+        targetSdk = 34
+        versionCode = vCode
+        versionName = vName
     }
 
     signingConfigs {
         release {
             if (ks.exists()) {
-                storeFile ks
-                storePassword System.getenv('KS_PASS')
-                keyAlias System.getenv('KEY_ALIAS') ?: 'aures'
-                keyPassword System.getenv('KEY_PASS') ?: System.getenv('KS_PASS')
+                storeFile = ks
+                storePassword = System.getenv('KS_PASS')
+                keyAlias = System.getenv('KEY_ALIAS') ?: 'aures'
+                keyPassword = System.getenv('KEY_PASS') ?: System.getenv('KS_PASS')
             }
         }
     }
 
     buildTypes {
         release {
-            minifyEnabled false
-            signingConfig ks.exists() ? signingConfigs.release : signingConfigs.debug
+            minifyEnabled = false
+            signingConfig = ks.exists() ? signingConfigs.release : signingConfigs.debug
         }
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 }
 
