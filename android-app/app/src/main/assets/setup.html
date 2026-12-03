@@ -7,6 +7,7 @@
 <style>
 :root{--cy:#39d0ff;--ln:rgba(255,255,255,.14);--mut:rgba(255,255,255,.62)}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{background:#0d1430}
 html,body{margin:0;min-height:100vh;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#fff;
  background:radial-gradient(120% 80% at 15% 0%,#1d2b5a 0%,transparent 55%),radial-gradient(90% 70% at 100% 100%,#3a1d5c 0%,transparent 60%),linear-gradient(160deg,#0d1430,#111735 45%,#1a1236);background-attachment:fixed}
@@ -24,6 +25,12 @@ input{font:600 20px ui-monospace,Menlo,monospace;min-height:52px;border-radius:1
 .msg{border-radius:14px;padding:12px 14px;font-size:14.5px}.msg.err{background:rgba(255,77,94,.15);border:1px solid #ff4d5e}.msg.ok{background:rgba(57,208,255,.12);border:1px solid var(--cy)}
 .found{display:grid;gap:8px}.found button{font-family:ui-monospace,Menlo,monospace}
 ol{margin:0;padding-inline-start:20px;color:var(--mut);font-size:14px;display:grid;gap:4px}
+.wait{display:grid;justify-items:center;text-align:center;gap:14px;padding:26px 18px}
+.wait h2{font-size:20px}
+.spin{width:54px;height:54px;border-radius:50%;border:5px solid rgba(255,255,255,.15);border-top-color:var(--cy);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.wait .tip{font-size:14px;color:var(--mut);line-height:1.6}
+.wait .row{width:100%}
 .foot{text-align:center;color:var(--mut);font-size:12.5px}
 </style>
 </head>
@@ -34,9 +41,17 @@ ol{margin:0;padding-inline-start:20px;color:var(--mut);font-size:14px;display:gr
     <div><b>AURES SkyPad</b><small>ELECTRONIC FLIGHT BAG</small></div>
   </div>
 
+  <section class="card wait" id="waitBox" hidden>
+    <div class="spin" aria-hidden="true"></div>
+    <h2>Waiting for your PC…</h2>
+    <p class="tip">Start <b>AURES SkyPad</b> on the PC (<b>Lancer-EFB.bat</b>) or open it from the MSFS toolbar.<br>The phone connects by itself as soon as the PC is on — no need to scan again.</p>
+    <p class="tip" id="waitSt"></p>
+    <div class="row"><button id="waitNow">↻  Try now</button><button id="waitNew">📷  Other PC / scan</button></div>
+  </section>
+
   <div class="msg" id="msg" hidden></div>
 
-  <section class="card">
+  <section class="card" id="setupA">
     <h2>Connect to your PC</h2>
     <ol>
       <li>On the PC, run <b>Lancer-EFB.bat</b>.</li>
@@ -47,7 +62,7 @@ ol{margin:0;padding-inline-start:20px;color:var(--mut);font-size:14px;display:gr
     <button id="again" hidden>↻  Reconnect to <span id="lastHost"></span></button>
   </section>
 
-  <section class="card">
+  <section class="card" id="setupB">
     <h2>Or enter it by hand</h2>
     <p>The address and PIN are shown under the QR code on the PC.</p>
     <button id="find">🔍  Find my PC on the Wi-Fi</button>
@@ -76,6 +91,18 @@ $('again').onclick=()=>{show('wait',true);A&&A.reconnect()};
 $('find').onclick=()=>{if(!A)return;$('find').disabled=true;$('found').innerHTML='';show('search',true);A.find()};
 $('go').onclick=()=>{const ip=$('ip').value.trim(),pin=$('pin').value.trim();if(!ip){show('ip');return}if(!/^\d{6}$/.test(pin)){show('pin');return}A&&A.connect(ip,pin)};
 $('pin').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});
+
+/* ---- waiting mode: reconnect by itself every few seconds ---- */
+const WAIT=new URLSearchParams(location.search).get('wait')==='1';let wTimer=null,tries=0;
+function waitMode(on){$('waitBox').hidden=!on;$('setupA').hidden=on;$('setupB').hidden=on;if(on)$('msg').hidden=true}
+function tryAuto(){if(!A)return;tries++;$('waitSt').textContent=tries>1?'Searching the Wi-Fi… (attempt '+tries+')':'Searching the Wi-Fi…';A.auto()}
+window.onAuto=st=>{clearTimeout(wTimer);
+ if(st==='ok'){$('waitSt').textContent='PC found — connecting…';return}
+ if(st==='pin'){waitMode(false);show('pin');return}
+ $('waitSt').textContent='PC not found yet. Next try in 5 s.';wTimer=setTimeout(tryAuto,5000)};
+$('waitNow').onclick=()=>{clearTimeout(wTimer);tryAuto()};
+$('waitNew').onclick=()=>{clearTimeout(wTimer);waitMode(false)};
+if(WAIT&&A){waitMode(true);tryAuto()}
 </script>
 </body>
 </html>
