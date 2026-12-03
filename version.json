@@ -1,0 +1,10 @@
+{
+  "version": "2.0.0",
+  "zip": "https://github.com/akcelivao-cyber/aures-skypad/releases/download/v2.0.0/AURES-SkyPad.zip",
+  "sha256": "5e2ed550d73019e5b1b83819d27b9261f88870821558c41703572f7e0801732a",
+  "notes": {
+    "ar": "AURES SkyPad 2.0: واجهة لوحية جديدة، يوتيوب وسبوتيفاي، رادار IVAO، SimBrief، مفكرة، ترتيب الأيقونات، أيقونة ⵣ عائمة، وتطبيق أندرويد.",
+    "fr": "AURES SkyPad 2.0 : nouvel écran d'accueil tablette, YouTube et Spotify, radar IVAO, SimBrief, bloc-notes, icônes déplaçables, icône ⵣ flottante et application Android.",
+    "en": "AURES SkyPad 2.0: new tablet home screen, YouTube & Spotify, IVAO radar, SimBrief, notepad, rearrangeable icons, floating ⵣ icon and Android app."
+  }
+}
