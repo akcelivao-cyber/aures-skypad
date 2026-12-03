@@ -65,7 +65,7 @@ public class MainActivity extends AppCompatActivity {
     WebChromeClient.CustomViewCallback customCb;
     SharedPreferences prefs;
     ValueCallback<Uri[]> fileCb;
-    final ExecutorService pool = Executors.newFixedThreadPool(48);
+    final ExecutorService pool = Executors.newFixedThreadPool(64);
     final Handler ui = new Handler(Looper.getMainLooper());
 
     final ActivityResultLauncher<Intent> filePick = registerForActivityResult(
@@ -133,7 +133,7 @@ public class MainActivity extends AppCompatActivity {
         if (saved != null) web.restoreState(saved);
         else {
             String u = prefs.getString(KEY_URL, null);
-            if (u != null) web.loadUrl(u); else showSetup(null);
+            if (u != null) showWait(); else showSetup(null);
         }
     }
 
@@ -165,6 +165,9 @@ public class MainActivity extends AppCompatActivity {
         pool.shutdownNow();
         super.onDestroy();
     }
+
+    /** "Waiting for your PC…" screen: retries by itself until the PC answers (see autoConnect). */
+    void showWait() { web.loadUrl(SETUP + "?wait=1"); }
 
     void showSetup(String err) {
         web.loadUrl(SETUP + (err != null ? "?err=" + err : ""));
@@ -276,6 +279,50 @@ public class MainActivity extends AppCompatActivity {
         }).start();
     }
 
+
+    /**
+     * Reconnect without scanning: try the saved PC; if it moved to another address on the Wi-Fi,
+     * find the SkyPad bridge on the local network and use the saved PIN. Answers JS onAuto(state):
+     * 'ok' (page loading), 'pin' (PIN changed: scan again), 'none' (PC not found yet: retry later).
+     */
+    volatile boolean autoBusy = false;
+    void autoConnect() {
+        if (autoBusy) return;
+        String saved = prefs.getString(KEY_URL, null);
+        if (saved == null) { js("onAuto('pin')"); return; }
+        autoBusy = true;
+        Uri su = Uri.parse(saved);
+        String pin = su.getQueryParameter("k"), host = su.getHost();
+        pool.execute(() -> {
+            try {
+                int code = probe("http://" + host + ":47800/ping?k=" + pin, 2500);
+                if (code == 200) { ui.post(() -> web.loadUrl(saved)); js("onAuto('ok')"); return; }
+                if (code == 403) { js("onAuto('pin')"); return; }
+                String me = localIp();
+                if (me.isEmpty()) { js("onAuto('none')"); return; }
+                String prefix = me.substring(0, me.lastIndexOf('.') + 1);
+                List<String> found = Collections.synchronizedList(new ArrayList<>());
+                CountDownLatch done = new CountDownLatch(254);
+                for (int i = 1; i <= 254; i++) {
+                    final String ip = prefix + i;
+                    pool.execute(() -> {
+                        try { if (probe("http://" + ip + ":47800/ping?k=" + pin, 700) == 200) found.add(ip); }
+                        finally { done.countDown(); }
+                    });
+                }
+                try { done.await(15, TimeUnit.SECONDS); } catch (InterruptedException ignored) { }
+                if (!found.isEmpty()) {
+                    String url = "http://" + found.get(0) + ":47800/efb?k=" + pin + "&app=android";
+                    prefs.edit().putString(KEY_URL, url).apply();
+                    ui.post(() -> web.loadUrl(url));
+                    js("onAuto('ok')");
+                } else js("onAuto('none')");
+            } finally {
+                autoBusy = false;
+            }
+        });
+    }
+
     // ---------- JavaScript interface (setup page and SkyPad settings) ----------
     class Js {
         @JavascriptInterface public void scan() {
@@ -289,6 +336,8 @@ public class MainActivity extends AppCompatActivity {
             });
         }
         @JavascriptInterface public void find() { findPc(); }
+        @JavascriptInterface public void auto() { autoConnect(); }
+        @JavascriptInterface public void forget() { prefs.edit().remove(KEY_URL).apply(); ui.post(() -> showSetup(null)); }
         @JavascriptInterface public void connect(String host, String pin) { tryConnect(host == null ? null : host.trim(), pin == null ? null : pin.trim()); }
         @JavascriptInterface public void setup() { ui.post(() -> showSetup(null)); }
         @JavascriptInterface public void reconnect() {
@@ -318,7 +367,9 @@ public class MainActivity extends AppCompatActivity {
 
         @Override
         public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError e) {
-            if (req.isForMainFrame() && !"file".equals(req.getUrl().getScheme())) showSetup("net");
+            if (req.isForMainFrame() && !"file".equals(req.getUrl().getScheme())) {
+                if (prefs.getString(KEY_URL, null) != null) showWait(); else showSetup("net");
+            }
         }
 
         @Override
